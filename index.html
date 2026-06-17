@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ประเมิน Delirium — RASS + CAM-ICU (Stroke Unit)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0e2740;
+    --ink-soft:#3a5570;
+    --line:#dce4ec;
+    --paper:#f4f7fa;
+    --card:#ffffff;
+    --blue:#1f5d99;
+    --blue-soft:#e8f0f8;
+    --teal:#1f7a66;
+    --teal-soft:#e4f2ee;
+    --red:#c0392b;
+    --red-soft:#fbeae8;
+    --amber:#b9772a;
+    --amber-soft:#fbf0df;
+    --shadow:0 1px 2px rgba(14,39,64,.06), 0 8px 24px rgba(14,39,64,.06);
+    --r:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Sarabun','IBM Plex Sans Thai',system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.disp{font-family:'IBM Plex Sans Thai','Sarabun',sans-serif;}
+  .wrap{max-width:840px;margin:0 auto;padding:0 18px 80px;}
+
+  /* Header */
+  header{
+    background:var(--ink);
+    color:#fff;
+    padding:22px 0 18px;
+    border-bottom:4px solid var(--teal);
+  }
+  header .wrap{padding-bottom:0;}
+  .eyebrow{
+    font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+    color:#8fb8d8;font-weight:600;margin-bottom:6px;
+  }
+  header h1{margin:0;font-size:23px;font-weight:700;line-height:1.3;}
+  header p{margin:8px 0 0;color:#bcd2e6;font-size:13.5px;}
+
+  /* Stepper */
+  .stepper{display:flex;gap:8px;margin:20px 0 4px;}
+  .step-pill{
+    flex:1;display:flex;align-items:center;gap:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:11px 14px;box-shadow:var(--shadow);transition:.2s;
+  }
+  .step-pill .num{
+    width:26px;height:26px;border-radius:50%;flex:none;
+    display:grid;place-items:center;font-weight:700;font-size:13px;
+    background:var(--blue-soft);color:var(--blue);
+  }
+  .step-pill .lbl{font-size:13.5px;font-weight:600;line-height:1.2;}
+  .step-pill .lbl small{display:block;font-weight:400;color:var(--ink-soft);font-size:11.5px;}
+  .step-pill.active{border-color:var(--blue);}
+  .step-pill.active .num{background:var(--blue);color:#fff;}
+  .step-pill.done .num{background:var(--teal);color:#fff;}
+  .step-pill.done{border-color:var(--teal);}
+  .step-pill.locked{opacity:.5;}
+
+  /* Cards */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);padding:20px;margin-top:18px;
+  }
+  .card.locked{opacity:.45;pointer-events:none;filter:saturate(.4);}
+  .card-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--blue);background:var(--blue-soft);padding:3px 9px;border-radius:6px;
+  }
+  .tag.teal{color:var(--teal);background:var(--teal-soft);}
+  .card h2{font-size:18px;margin:0;}
+  .hint{color:var(--ink-soft);font-size:13px;margin:4px 0 14px;}
+
+  /* RASS list */
+  .rass-list{display:flex;flex-direction:column;gap:6px;}
+  .rass-row{
+    display:grid;grid-template-columns:54px 130px 1fr;gap:12px;align-items:center;
+    border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;
+    cursor:pointer;background:#fff;transition:.12s;text-align:left;font:inherit;color:inherit;width:100%;
+  }
+  .rass-row:hover{border-color:var(--blue);background:#fafcff;}
+  .rass-row .sc{
+    font-family:'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:17px;
+    text-align:center;padding:3px 0;border-radius:8px;background:var(--paper);
+  }
+  .rass-row .term{font-weight:600;font-size:14px;}
+  .rass-row .desc{font-size:12.5px;color:var(--ink-soft);line-height:1.35;}
+  .rass-row[data-zone="sed"]{}
+  .rass-row.selected{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 3px rgba(31,93,153,.12);}
+  .rass-row.selected .sc{background:var(--blue);color:#fff;}
+  .rass-row.deep{border-style:dashed;}
+  .rass-row.deep.selected{border-color:var(--amber);background:var(--amber-soft);box-shadow:0 0 0 3px rgba(185,119,42,.14);}
+  .rass-row.deep.selected .sc{background:var(--amber);color:#fff;}
+
+  /* Feature blocks */
+  .feature{border:1px solid var(--line);border-radius:12px;padding:15px 16px;margin-top:13px;}
+  .feature.auto{background:var(--paper);}
+  .feature .fhead{display:flex;align-items:center;gap:9px;margin-bottom:4px;}
+  .fnum{
+    width:24px;height:24px;border-radius:7px;background:var(--ink);color:#fff;
+    font-weight:700;font-size:13px;display:grid;place-items:center;flex:none;
+  }
+  .feature h3{margin:0;font-size:15px;}
+  .feature .fsub{font-size:12.5px;color:var(--ink-soft);margin:2px 0 10px 33px;}
+
+  /* toggle buttons */
+  .seg{display:flex;gap:8px;margin-left:33px;flex-wrap:wrap;}
+  .seg button{
+    font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);
+    border-radius:9px;padding:8px 16px;transition:.12s;
+  }
+  .seg button:hover{border-color:var(--ink-soft);}
+  .seg button.on-pos{border-color:var(--red);background:var(--red-soft);color:var(--red);}
+  .seg button.on-neg{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);}
+
+  /* Feature 2 number chips */
+  .letters{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 10px 33px;}
+  .letter{
+    width:38px;height:42px;border-radius:9px;border:1.5px solid var(--line);
+    background:#fff;font-family:'IBM Plex Sans Thai',sans-serif;font-weight:700;font-size:18px;
+    cursor:pointer;display:grid;place-items:center;position:relative;transition:.12s;color:var(--ink);
+  }
+  .letter.isA{border-color:var(--blue);color:var(--blue);}
+  .letter .badge{
+    position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;
+    background:var(--red);color:#fff;font-size:11px;display:none;place-items:center;font-weight:700;
+  }
+  .letter.err{background:var(--red-soft);border-color:var(--red);color:var(--red);}
+  .letter.err .badge{display:grid;}
+  .err-meta{margin-left:33px;font-size:13px;}
+  .err-meta b{font-variant-numeric:tabular-nums;}
+
+  /* Feature 4 questions */
+  .q{display:flex;flex-direction:column;gap:6px;margin:0 0 11px 33px;padding-bottom:11px;border-bottom:1px dashed var(--line);}
+  .q:last-child{border-bottom:none;padding-bottom:0;margin-bottom:0;}
+  .q .qtext{font-size:14px;font-weight:500;}
+  .q .qkey{font-size:11.5px;color:var(--ink-soft);}
+  .q .qkey b{color:var(--teal);}
+  .q .qseg{display:flex;gap:8px;}
+  .q .qseg button{
+    font:inherit;font-weight:600;font-size:13px;cursor:pointer;padding:6px 14px;
+    border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);
+  }
+  .q .qseg button.right{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);}
+  .q .qseg button.wrong{border-color:var(--red);background:var(--red-soft);color:var(--red);}
+
+  .feat-verdict{
+    margin-left:33px;margin-top:10px;font-size:13px;font-weight:600;
+    padding:6px 12px;border-radius:8px;display:inline-block;
+  }
+  .v-pos{background:var(--red-soft);color:var(--red);}
+  .v-neg{background:var(--teal-soft);color:var(--teal);}
+  .v-wait{background:var(--paper);color:var(--ink-soft);}
+
+  /* Result */
+  .result{margin-top:18px;border-radius:var(--r);padding:22px;color:#fff;box-shadow:var(--shadow);}
+  .result.delirium{background:linear-gradient(135deg,#c0392b,#9d2b20);}
+  .result.clear{background:linear-gradient(135deg,#1f7a66,#155a4c);}
+  .result.uta{background:linear-gradient(135deg,#b9772a,#8f5a1c);}
+  .result h2{margin:0 0 4px;font-size:24px;}
+  .result .rsub{font-size:14px;opacity:.92;margin:0;}
+  .result .formula{
+    margin-top:14px;background:rgba(255,255,255,.14);border-radius:10px;padding:12px 14px;
+    font-size:13.5px;line-height:1.7;
+  }
+  .result .formula b{font-variant-numeric:tabular-nums;}
+
+  /* recommendation + record */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-top:14px;box-shadow:var(--shadow);}
+  .panel h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .panel h3 .dot{width:9px;height:9px;border-radius:50%;background:var(--blue);}
+  .panel ul{margin:0;padding-left:20px;font-size:13.5px;color:var(--ink-soft);}
+  .panel ul li{margin:4px 0;}
+  .record{
+    background:var(--ink);color:#cfe0ef;border-radius:12px;padding:14px 16px;margin-top:12px;
+    font-family:'IBM Plex Sans Thai',monospace;font-size:13px;white-space:pre-wrap;line-height:1.6;
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+  /* buttons */
+  .btnbar{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .btn{font:inherit;font-weight:600;font-size:14px;cursor:pointer;border-radius:10px;padding:11px 20px;border:1.5px solid transparent;transition:.12s;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:#18507f;}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--ink-soft);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:34px;line-height:1.7;}
+  .hidden{display:none !important;}
+  .copy-ok{color:var(--teal);font-size:13px;font-weight:600;margin-left:10px;}
+
+  @media(max-width:560px){
+    .rass-row{grid-template-columns:46px 1fr;}
+    .rass-row .desc{grid-column:1 / -1;}
+    .grid2{grid-template-columns:1fr;}
+    header h1{font-size:19px;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Stroke Unit · Delirium Screening</div>
+    <h1>การประเมินภาวะสับสนเฉียบพลัน (Delirium)</h1>
+    <p>RASS + CAM-ICU · ประเมินทีละขั้น แล้วบันทึกผลลงเวชระเบียนได้ทันที</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Stepper -->
+  <div class="stepper">
+    <div class="step-pill active" id="pill1">
+      <div class="num">1</div>
+      <div class="lbl">ประเมิน RASS<small>ระดับความรู้สึกตัว</small></div>
+    </div>
+    <div class="step-pill locked" id="pill2">
+      <div class="num">2</div>
+      <div class="lbl">ประเมิน CAM-ICU<small>เมื่อ RASS ≥ -3</small></div>
+    </div>
+    <div class="step-pill locked" id="pill3">
+      <div class="num">✓</div>
+      <div class="lbl">สรุปผล<small>บันทึกเวชระเบียน</small></div>
+    </div>
+  </div>
+
+  <!-- STEP 1: RASS -->
+  <section class="card" id="step1">
+    <div class="card-head">
+      <span class="tag">Step 1</span>
+      <h2>เลือกระดับ RASS</h2>
+    </div>
+    <p class="hint">Richmond Agitation–Sedation Scale — เลือกข้อที่ตรงกับผู้ป่วยมากที่สุด</p>
+    <div class="rass-list" id="rassList"></div>
+  </section>
+
+  <!-- STEP 2: CAM-ICU -->
+  <section class="card locked" id="step2">
+    <div class="card-head">
+      <span class="tag teal">Step 2</span>
+      <h2>ประเมิน CAM-ICU</h2>
+    </div>
+    <p class="hint">Delirium = Feature 1 <b>และ</b> Feature 2 <b>และ</b> (Feature 3 <b>หรือ</b> Feature 4) เป็น Positive</p>
+
+    <!-- Feature 1 -->
+    <div class="feature" id="f1">
+      <div class="fhead"><span class="fnum">1</span><h3>Acute Change / Fluctuating Mental Status</h3></div>
+      <div class="fsub">มีการเปลี่ยนแปลงจากสภาพเดิม หรืออาการขึ้น ๆ ลง ๆ ภายใน 24 ชั่วโมง หรือไม่?</div>
+      <div class="seg">
+        <button data-f="1" data-v="pos">มี (Positive)</button>
+        <button data-f="1" data-v="neg">ไม่มี (Negative)</button>
+      </div>
+    </div>
+
+    <!-- Feature 2 -->
+    <div class="feature" id="f2">
+      <div class="fhead"><span class="fnum">2</span><h3>Inattention · การไม่ตั้งใจ</h3></div>
+      <div class="fsub">บอกผู้ป่วยว่า “จะอ่านตัวเลข 10 ตัว เมื่อได้ยินเลข <b>1</b> ให้บีบมือ” อ่านทีละตัวห่างกัน 3 วินาที — แตะตัวเลขที่ผู้ป่วยตอบ<b>ผิด</b> (ไม่บีบเมื่อเป็นเลข 1 หรือบีบเมื่อไม่ใช่เลข 1)</div>
+      <div class="letters" id="letters"></div>
+      <div class="err-meta">จำนวนข้อผิดพลาด: <b id="errCount">0</b> &nbsp;·&nbsp; เกณฑ์ Positive เมื่อผิด &gt; 2 ครั้ง</div>
+      <div class="feat-verdict v-wait" id="v2">ยังไม่ได้ประเมิน</div>
+    </div>
+
+    <!-- Feature 3 -->
+    <div class="feature auto" id="f3">
+      <div class="fhead"><span class="fnum">3</span><h3>Altered Level of Consciousness</h3></div>
+      <div class="fsub">คำนวณอัตโนมัติจาก RASS — Positive เมื่อ RASS ≠ 0 (คือ +1 ถึง +4 หรือ -1 ถึง -3)</div>
+      <div class="feat-verdict v-wait" id="v3" style="margin-left:33px;">รอเลือก RASS ก่อน</div>
+    </div>
+
+    <!-- Feature 4 -->
+    <div class="feature" id="f4">
+      <div class="fhead"><span class="fnum">4</span><h3>Disorganized Thinking · ความคิดสับสน</h3></div>
+      <div class="fsub">ถามคำถาม 4 ข้อ แล้วเลือกว่าตอบถูกหรือผิด — Positive เมื่อตอบผิด ≥ 2 ข้อ</div>
+      <div id="questions"></div>
+      <div class="feat-verdict v-wait" id="v4" style="margin-top:12px;">ยังไม่ได้ประเมิน</div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="resultZone"></section>
+
+  <div class="btnbar">
+    <button class="btn btn-ghost" id="resetBtn">เริ่มประเมินใหม่</button>
+  </div>
+
+  <footer>
+    เครื่องมือช่วยคัดกรอง — ใช้ร่วมกับวิจารณญาณทางคลินิกเสมอ<br>
+    อ้างอิง: Devlin JW, et al. Crit Care Med. 2018;46(9):e825-e873. · Ely EW, et al. JAMA. 2001;286(21):2703-2710.
+  </footer>
+</div>
+
+<script>
+const RASS = [
+  {s:4,  term:"Combative",        desc:"ดุร้าย ทำร้ายผู้อื่น"},
+  {s:3,  term:"Very agitated",    desc:"กระสับกระส่ายมาก ดึงท่อ ตะโกน"},
+  {s:2,  term:"Agitated",         desc:"กระสับกระส่าย"},
+  {s:1,  term:"Restless",         desc:"กระวนกระวาย ไม่อยู่นิ่ง"},
+  {s:0,  term:"Alert and calm",   desc:"ตื่นตัวปกติ สงบ"},
+  {s:-1, term:"Drowsy",           desc:"ง่วงเล็กน้อย หลับตา > 10 วินาที"},
+  {s:-2, term:"Light sedation",   desc:"ง่วงปานกลาง ตื่นง่าย เมื่อสัมผัส/เรียกชื่อ"},
+  {s:-3, term:"Moderate sedation",desc:"ง่วงมาก ลืมตา/ขยับตัวเมื่อเรียกชื่อหรือกระตุ้นด้วยเสียง"},
+  {s:-4, term:"Deep sedation",    desc:"ลืมตา/ขยับตัวเมื่อกระตุ้นทางกาย",deep:true},
+  {s:-5, term:"Unarousable",      desc:"ไม่ตอบสนองต่อการกระตุ้น",deep:true},
+];
+
+const NUMBERS = "8175141136".split("");  // ผู้ป่วยบีบมือเมื่อได้ยินเลข "1"
+
+const QUESTIONS = [
+  {q:"หินลอยน้ำได้ไหม?",                  key:"ไม่ได้"},
+  {q:"ปลาอยู่ในทะเลได้ไหม?",              key:"ได้"},
+  {q:"ใช้ค้อนตอกตะปูได้ไหม?",            key:"ได้"},
+  {q:"1 กิโลกรัม หนักกว่า 2 กิโลกรัม หรือไม่?", key:"ไม่"},
+];
+
+const state = {
+  rass:null,
+  f1:null,            // 'pos' | 'neg'
+  f2err:Array(10).fill(false),
+  q:Array(4).fill(null), // 'right' | 'wrong'
+};
+
+/* ---------- Build RASS list ---------- */
+const rassList = document.getElementById("rassList");
+RASS.forEach(r=>{
+  const b = document.createElement("button");
+  b.className = "rass-row" + (r.deep ? " deep":"");
+  b.dataset.s = r.s;
+  b.innerHTML = `<span class="sc">${r.s>0?"+":""}${r.s}</span>
+                 <span class="term">${r.term}</span>
+                 <span class="desc">${r.desc}</span>`;
+  b.addEventListener("click",()=>selectRass(r.s,b));
+  rassList.appendChild(b);
+});
+
+function selectRass(s,btn){
+  state.rass = s;
+  document.querySelectorAll(".rass-row").forEach(el=>el.classList.remove("selected"));
+  btn.classList.add("selected");
+  document.getElementById("pill1").classList.add("done");
+
+  if(s <= -4){
+    // Unable to assess
+    lockStep2(true);
+    renderUTA();
+  }else{
+    lockStep2(false);
+    clearResult();
+    document.getElementById("pill2").classList.remove("locked");
+    document.getElementById("pill2").classList.add("active");
+    document.getElementById("step2").classList.remove("locked");
+    updateFeature3();
+    evaluate();
+    document.getElementById("step2").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+}
+
+function lockStep2(lock){
+  const s2 = document.getElementById("step2");
+  if(lock){
+    s2.classList.add("locked");
+    document.getElementById("pill2").classList.add("locked");
+    document.getElementById("pill2").classList.remove("active","done");
+  }
+}
+
+/* ---------- Feature 1 ---------- */
+document.querySelectorAll('[data-f="1"]').forEach(b=>{
+  b.addEventListener("click",()=>{
+    state.f1 = b.dataset.v;
+    document.querySelectorAll('[data-f="1"]').forEach(x=>x.classList.remove("on-pos","on-neg"));
+    b.classList.add(state.f1==="pos"?"on-pos":"on-neg");
+    evaluate();
+  });
+});
+
+/* ---------- Feature 2: number sequence ---------- */
+const lettersEl = document.getElementById("letters");
+NUMBERS.forEach((ch,i)=>{
+  const d = document.createElement("button");
+  d.className = "letter" + (ch==="1"?" isA":"");
+  d.innerHTML = `${ch}<span class="badge">✕</span>`;
+  d.title = ch==="1" ? "ควรบีบมือ" : "ไม่ควรบีบมือ";
+  d.addEventListener("click",()=>{
+    state.f2err[i] = !state.f2err[i];
+    d.classList.toggle("err",state.f2err[i]);
+    updateF2();
+    evaluate();
+  });
+  lettersEl.appendChild(d);
+});
+
+function updateF2(){
+  const n = state.f2err.filter(Boolean).length;
+  document.getElementById("errCount").textContent = n;
+  const v = document.getElementById("v2");
+  // Feature 2 considered "assessed" once the nurse interacts; treat 0 as assessed-negative.
+  if(n > 2){ setVerdict(v,"pos","Positive — ขาดสมาธิ (ผิด "+n+" ครั้ง)"); }
+  else     { setVerdict(v,"neg","Negative — สมาธิปกติ (ผิด "+n+" ครั้ง)"); }
+}
+
+/* ---------- Feature 3: auto from RASS ---------- */
+function updateFeature3(){
+  const v = document.getElementById("v3");
+  if(state.rass===null){ setVerdict(v,"wait","รอเลือก RASS ก่อน"); return; }
+  if(state.rass !== 0){ setVerdict(v,"pos","Positive — RASS = "+sign(state.rass)+" (≠ 0)"); }
+  else { setVerdict(v,"neg","Negative — RASS = 0"); }
+}
+
+/* ---------- Feature 4: questions ---------- */
+const qEl = document.getElementById("questions");
+QUESTIONS.forEach((item,i)=>{
+  const wrap = document.createElement("div");
+  wrap.className = "q";
+  wrap.innerHTML = `
+    <div class="qtext">${i+1}. ${item.q}</div>
+    <div class="qkey">คำตอบที่ถูกต้อง: <b>${item.key}</b></div>
+    <div class="qseg">
+      <button data-q="${i}" data-v="right">ตอบถูก</button>
+      <button data-q="${i}" data-v="wrong">ตอบผิด</button>
+    </div>`;
+  qEl.appendChild(wrap);
+});
+qEl.querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    const i = +b.dataset.q;
+    state.q[i] = b.dataset.v;
+    qEl.querySelectorAll(`[data-q="${i}"]`).forEach(x=>x.classList.remove("right","wrong"));
+    b.classList.add(b.dataset.v);
+    updateF4();
+    evaluate();
+  });
+});
+
+function updateF4(){
+  const answered = state.q.filter(x=>x!==null).length;
+  const wrong = state.q.filter(x=>x==="wrong").length;
+  const v = document.getElementById("v4");
+  if(answered < 4){ setVerdict(v,"wait",`ตอบแล้ว ${answered}/4 ข้อ`); return; }
+  if(wrong >= 2){ setVerdict(v,"pos","Positive — ความคิดสับสน (ผิด "+wrong+" ข้อ)"); }
+  else { setVerdict(v,"neg","Negative — ความคิดปกติ (ผิด "+wrong+" ข้อ)"); }
+}
+
+/* ---------- helpers ---------- */
+function sign(n){ return (n>0?"+":"")+n; }
+function setVerdict(el,kind,text){
+  el.className = "feat-verdict " + (kind==="pos"?"v-pos":kind==="neg"?"v-neg":"v-wait");
+  if(el.id==="v3") el.style.marginLeft="33px";
+  el.textContent = text;
+}
+
+function f2State(){ // null until interacted? We treat as assessed only after evaluate sees rass set; count errors directly.
+  return state.f2err.filter(Boolean).length > 2 ? "pos" : "neg";
+}
+function f4State(){
+  const answered = state.q.filter(x=>x!==null).length;
+  if(answered < 4) return null;
+  return state.q.filter(x=>x==="wrong").length >= 2 ? "pos":"neg";
+}
+function f3State(){
+  if(state.rass===null) return null;
+  return state.rass!==0 ? "pos":"neg";
+}
+
+/* ---------- Evaluate & render result ---------- */
+function evaluate(){
+  if(state.rass===null || state.rass<=-4) return;
+
+  const f1 = state.f1;            // pos/neg/null
+  const f2 = f2State();           // pos/neg (always defined once step2 open)
+  const f3 = f3State();           // pos/neg
+  const f4 = f4State();           // pos/neg/null
+
+  // Need F1 set, F2 set, and at least one of F3/F4 determinable for a definitive answer.
+  const f4answered = state.q.filter(x=>x!==null).length === 4;
+  const ready = (f1!==null) && f4answered;
+  if(!ready){ renderPending(f1,f2,f3,f4answered); return; }
+
+  const thirdOrFourth = (f3==="pos") || (f4==="pos");
+  const delirium = (f1==="pos") && (f2==="pos") && thirdOrFourth;
+  renderResult(delirium,{f1,f2,f3,f4});
+}
+
+function renderPending(f1,f2,f3,f4answered){
+  const need=[];
+  if(f1===null) need.push("Feature 1");
+  if(!f4answered) need.push("Feature 4 (ตอบให้ครบ 4 ข้อ)");
+  document.getElementById("resultZone").innerHTML = `
+    <div class="panel" style="border-style:dashed;">
+      <h3><span class="dot"></span>ยังประเมินไม่ครบ</h3>
+      <p class="hint" style="margin:0;">กรุณาประเมินให้ครบเพื่อสรุปผล — เหลือ: ${need.join(" · ")}</p>
+    </div>`;
+}
+
+function pillFinish(){
+  document.getElementById("pill2").classList.add("done");
+  document.getElementById("pill2").classList.remove("active");
+  document.getElementById("pill3").classList.remove("locked");
+  document.getElementById("pill3").classList.add("done");
+}
+
+function nowStr(){
+  const d=new Date();
+  const p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function renderResult(delirium,f){
+  pillFinish();
+  const PN = x => x==="pos" ? "Positive" : "Negative";
+  const cls = delirium ? "delirium":"clear";
+  const title = delirium ? "CAM-ICU Positive = Delirium" : "CAM-ICU Negative = No Delirium";
+  const sub = delirium
+      ? "พบภาวะสับสนเฉียบพลัน — แจ้งทีมรักษาและเริ่มมาตรการป้องกัน/จัดการทันที"
+      : "ไม่พบภาวะสับสนเฉียบพลัน — ประเมินซ้ำตามความเหมาะสม";
+
+  const recommendation = delirium ? `
+    <div class="panel">
+      <h3><span class="dot" style="background:var(--red)"></span>มาตรการป้องกัน Delirium (Non-pharmacological)</h3>
+      <ul>
+        <li>แจ้งทีมรักษา/แพทย์ และทบทวนสาเหตุที่แก้ไขได้ (ติดเชื้อ/ไข้, เมตาบอลิก, ปวด, ท้องผูก, ปัสสาวะคั่ง)</li>
+        <li>Orient / Reorient ผู้ป่วยสม่ำเสมอ — มีนาฬิกา ปฏิทิน แว่นตา/เครื่องช่วยฟัง</li>
+        <li>จัดสิ่งแวดล้อมให้สงบ มีแสงสว่างพอเหมาะ ส่งเสริมการนอนหลับกลางคืน</li>
+        <li>กระตุ้นการเคลื่อนไหวอย่างเหมาะสม ให้สารน้ำและสารอาหารเพียงพอ</li>
+        <li>ทบทวนยาที่กระตุ้น delirium (benzodiazepine, anticholinergic, opioid)</li>
+      </ul>
+    </div>` : `
+    <div class="panel">
+      <h3><span class="dot" style="background:var(--teal)"></span>คำแนะนำ</h3>
+      <ul>
+        <li>ประเมิน RASS ทุก 4 ชั่วโมง และ CAM-ICU อย่างน้อยวันละ 1–2 ครั้ง</li>
+        <li>เฝ้าระวังปัจจัยเสี่ยง: อายุมาก, ความรุนแรงของโรค, ติดเชื้อ/ไข้, นอน รพ. นาน, ความผิดปกติการมองเห็น/การได้ยิน</li>
+        <li>คงมาตรการป้องกันพื้นฐานเพื่อลดความเสี่ยงเกิด delirium</li>
+      </ul>
+    </div>`;
+
+  const record =
+`บันทึกการประเมิน Delirium (RASS + CAM-ICU)
+วันที่/เวลา : ${nowStr()}
+RASS        : ${sign(state.rass)}
+CAM-ICU:
+  Feature 1 (Acute/Fluctuating) : ${PN(f.f1)}
+  Feature 2 (Inattention)       : ${PN(f.f2)} (ผิด ${state.f2err.filter(Boolean).length} ครั้ง)
+  Feature 3 (Altered LOC)       : ${PN(f.f3)} (RASS ${sign(state.rass)})
+  Feature 4 (Disorganized)      : ${PN(f.f4)} (ผิด ${state.q.filter(x=>x==="wrong").length} ข้อ)
+สรุปผล      : ${delirium ? "CAM-ICU POSITIVE — Delirium" : "CAM-ICU NEGATIVE — No Delirium"}`;
+
+  document.getElementById("resultZone").innerHTML = `
+    <div class="result ${cls}">
+      <h2>${title}</h2>
+      <p class="rsub">${sub}</p>
+      <div class="formula">
+        สูตร: <b>Delirium = 1 และ 2 และ (3 หรือ 4)</b><br>
+        F1 = ${PN(f.f1)} · F2 = ${PN(f.f2)} · F3 = ${PN(f.f3)} · F4 = ${PN(f.f4)}
+      </div>
+    </div>
+    ${recommendation}
+    <div class="panel">
+      <h3><span class="dot"></span>ข้อความสำหรับบันทึกเวชระเบียน</h3>
+      <div class="record" id="recordText">${record}</div>
+      <div class="btnbar" style="margin-top:12px;">
+        <button class="btn btn-primary" id="copyBtn">คัดลอกข้อความ</button>
+        <span class="copy-ok hidden" id="copyOk">คัดลอกแล้ว ✓</span>
+      </div>
+    </div>`;
+
+  document.getElementById("copyBtn").addEventListener("click",()=>{
+    navigator.clipboard.writeText(record).then(()=>{
+      const ok=document.getElementById("copyOk");
+      ok.classList.remove("hidden");
+      setTimeout(()=>ok.classList.add("hidden"),2200);
+    });
+  });
+}
+
+function renderUTA(){
+  pillFinishUTA();
+  const record =
+`บันทึกการประเมิน Delirium (RASS + CAM-ICU)
+วันที่/เวลา : ${nowStr()}
+RASS        : ${sign(state.rass)} (${state.rass===-4?"Deep sedation":"Unarousable"})
+สรุปผล      : RASS ${sign(state.rass)}, UTA (Unable to Assess Delirium)
+หมายเหตุ    : Unable to assess delirium due to deep sedation/coma`;
+
+  document.getElementById("resultZone").innerHTML = `
+    <div class="result uta">
+      <h2>ไม่สามารถประเมิน CAM-ICU ได้</h2>
+      <p class="rsub">RASS ${sign(state.rass)} — ผู้ป่วยอยู่ในภาวะ deep sedation / coma</p>
+      <div class="formula">
+        บันทึกว่า: <b>RASS ${sign(state.rass)}, UTA (Unable to Assess Delirium)</b><br>
+        “Unable to assess delirium due to deep sedation/coma”
+      </div>
+    </div>
+    <div class="panel">
+      <h3><span class="dot" style="background:var(--amber)"></span>คำแนะนำ</h3>
+      <ul>
+        <li>บันทึกผลในเวชระเบียนและประเมิน RASS ซ้ำทุก 4 ชั่วโมง</li>
+        <li>เมื่อ RASS ≥ -3 จึงกลับมาประเมิน CAM-ICU ต่อได้</li>
+        <li>ทบทวนระดับยาระงับประสาท/sedation ร่วมกับทีมรักษาตามความเหมาะสม</li>
+      </ul>
+      <div class="record" id="recordText">${record}</div>
+      <div class="btnbar" style="margin-top:12px;">
+        <button class="btn btn-primary" id="copyBtn">คัดลอกข้อความ</button>
+        <span class="copy-ok hidden" id="copyOk">คัดลอกแล้ว ✓</span>
+      </div>
+    </div>`;
+
+  document.getElementById("copyBtn").addEventListener("click",()=>{
+    navigator.clipboard.writeText(record).then(()=>{
+      const ok=document.getElementById("copyOk");
+      ok.classList.remove("hidden");
+      setTimeout(()=>ok.classList.add("hidden"),2200);
+    });
+  });
+}
+
+function pillFinishUTA(){
+  document.getElementById("pill2").classList.add("locked");
+  document.getElementById("pill2").classList.remove("active","done");
+  document.getElementById("pill3").classList.remove("locked");
+  document.getElementById("pill3").classList.add("done");
+}
+
+function clearResult(){ document.getElementById("resultZone").innerHTML=""; }
+
+/* ---------- Reset ---------- */
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  state.rass=null; state.f1=null; state.f2err=Array(10).fill(false); state.q=Array(4).fill(null);
+  document.querySelectorAll(".rass-row").forEach(el=>el.classList.remove("selected"));
+  document.querySelectorAll('[data-f="1"]').forEach(x=>x.classList.remove("on-pos","on-neg"));
+  document.querySelectorAll(".letter").forEach(x=>x.classList.remove("err"));
+  qEl.querySelectorAll("button").forEach(x=>x.classList.remove("right","wrong"));
+  document.getElementById("errCount").textContent="0";
+  setVerdict(document.getElementById("v2"),"wait","ยังไม่ได้ประเมิน");
+  setVerdict(document.getElementById("v3"),"wait","รอเลือก RASS ก่อน");
+  setVerdict(document.getElementById("v4"),"wait","ยังไม่ได้ประเมิน");
+  document.getElementById("step2").classList.add("locked");
+  ["pill1","pill2","pill3"].forEach(id=>document.getElementById(id).classList.remove("done","active"));
+  document.getElementById("pill1").classList.add("active");
+  document.getElementById("pill2").classList.add("locked");
+  document.getElementById("pill3").classList.add("locked");
+  clearResult();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+// init verdict labels
+updateF2();
+</script>
+</body>
+</html>
